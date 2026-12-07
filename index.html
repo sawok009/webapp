@@ -114,36 +114,22 @@
             letter-spacing: 0.04em;
         }
 
-        .iframe-container {
-            width: 100%;
-            height: 90vh;
-            border: none;
-            overflow-y: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-
-        @media (min-width: 992px) {
-            .iframe-container {
-                height: 82vh;
-            }
-        }
-
-        /* Full-screen Admin Overlay (ซ่อนแถบเตือน Apps Script) */
-        .admin-fullscreen-overlay {
+        /* Full-screen Overlay (เปิดเต็มหน้าจอและซ่อนแถบเตือน Apps Script) */
+        .fullscreen-overlay {
             position: fixed;
             inset: 0;
             width: 100vw;
             height: 100vh;
             z-index: 2000;
-            background: #0f172a;
+            background: #ffffff;
             display: none;
         }
 
-        .admin-fullscreen-overlay.active {
+        .fullscreen-overlay.active {
             display: block;
         }
 
-        .admin-fullscreen-iframe {
+        .fullscreen-iframe {
             width: 100%;
             height: 100%;
             border: none;
@@ -159,7 +145,7 @@
             color: #ffffff;
             border: 1px solid rgba(251, 191, 36, 0.65);
             backdrop-filter: blur(8px);
-            padding: 0.55rem 1.1rem;
+            padding: 0.55rem 1.15rem;
             border-radius: 999px;
             font-size: 0.88rem;
             font-weight: 600;
@@ -238,35 +224,14 @@
     </div>
 </div>
 
-<!-- Full-screen Admin Overlay -->
-<div id="adminOverlay" class="admin-fullscreen-overlay" aria-hidden="true">
-    <iframe id="adminFullscreenIframe" class="admin-fullscreen-iframe" title="ระบบจัดการและออกใบเสร็จรับเงิน (Admin)"></iframe>
+<!-- Full-screen Overlay สำหรับทุกเมนู -->
+<div id="portalOverlay" class="fullscreen-overlay" aria-hidden="true">
+    <iframe id="portalIframe" class="fullscreen-iframe" title="เนื้อหาระบบ"></iframe>
     <button type="button" id="btnBackToPortal" class="btn-back-portal">
         <i class="fa-solid fa-arrow-left me-1"></i> กลับหน้าหลัก
     </button>
 </div>
 
-<!-- Modal แสดงหน้าเว็บย่อย -->
-<div class="modal fade" id="appModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-fullscreen-sm-down modal-xl modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
-            <div class="modal-header" id="appModalHeader">
-                <h5 class="modal-title fw-bold mb-0" id="modalTitle"></h5>
-                <div class="d-flex align-items-center gap-2">
-                    <a href="#" id="modalOpenExternal" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary" title="เปิดในแท็บใหม่">
-                        <i class="fa-solid fa-up-right-from-square"></i>
-                    </a>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
-                </div>
-            </div>
-            <div class="modal-body p-0">
-                <iframe id="modalIframe" class="iframe-container" title="เนื้อหาระบบ"></iframe>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
     const PORTAL_TITLES = {
@@ -283,48 +248,14 @@
         4: "https://script.google.com/macros/s/AKfycbw7Uy8XM8KnZUu6T_xSbO3e8e5bwXozNvVewd7HJ3mYG3yUXmaiN22DOv-_kjL_jTnl/exec?page=admin"
     };
 
-    function loadContent(id) {
-        const modalEl = document.getElementById('appModal');
-        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
-        const modalHeader = document.getElementById('appModalHeader');
-        const externalLink = document.getElementById('modalOpenExternal');
-
-        if (id === 4) {
-            modalHeader.classList.add('bg-dark', 'text-white');
-            modalHeader.querySelector('.btn-close').classList.add('btn-close-white');
-            externalLink.className = 'btn btn-sm btn-outline-warning';
-        } else {
-            modalHeader.classList.remove('bg-dark', 'text-white');
-            modalHeader.querySelector('.btn-close').classList.remove('btn-close-white');
-            externalLink.className = 'btn btn-sm btn-outline-secondary';
-        }
-
-        modal.show();
+    function openFullscreen(id) {
+        const overlay = document.getElementById('portalOverlay');
+        const iframe = document.getElementById('portalIframe');
+        const title = PORTAL_TITLES[id] || '';
 
         if (typeof Swal !== 'undefined') {
             Swal.fire({
-                title: 'กำลังโหลด...',
-                didOpen: () => { Swal.showLoading(); },
-                allowOutsideClick: false
-            });
-        }
-
-        const iframe = document.getElementById('modalIframe');
-        document.getElementById('modalTitle').innerText = PORTAL_TITLES[id] || '';
-        externalLink.href = PORTAL_URLS[id] || '#';
-        iframe.src = PORTAL_URLS[id] || '';
-        iframe.onload = () => {
-            if (typeof Swal !== 'undefined') Swal.close();
-        };
-    }
-
-    function openAdminFullscreen() {
-        const overlay = document.getElementById('adminOverlay');
-        const adminIframe = document.getElementById('adminFullscreenIframe');
-
-        if (typeof Swal !== 'undefined') {
-            Swal.fire({
-                title: 'กำลังเปิดหน้า Admin...',
+                title: 'กำลังเปิด ' + title + '...',
                 didOpen: () => { Swal.showLoading(); },
                 allowOutsideClick: false
             });
@@ -334,48 +265,34 @@
         overlay.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
 
-        adminIframe.onload = () => {
+        iframe.onload = () => {
             if (typeof Swal !== 'undefined') Swal.close();
         };
-        adminIframe.src = PORTAL_URLS[4];
+        iframe.src = PORTAL_URLS[id] || '';
     }
 
-    function closeAdminFullscreen() {
-        const overlay = document.getElementById('adminOverlay');
-        const adminIframe = document.getElementById('adminFullscreenIframe');
+    function closeFullscreen() {
+        const overlay = document.getElementById('portalOverlay');
+        const iframe = document.getElementById('portalIframe');
         overlay.classList.remove('active');
         overlay.setAttribute('aria-hidden', 'true');
-        adminIframe.src = 'about:blank';
+        iframe.src = 'about:blank';
         document.body.style.overflow = '';
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-        [1, 2, 3].forEach(id => {
+        [1, 2, 3, 4].forEach(id => {
             const btn = document.getElementById('menuBtn' + id);
-            btn.addEventListener('click', () => loadContent(id));
+            btn.addEventListener('click', () => openFullscreen(id));
             btn.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    loadContent(id);
+                    openFullscreen(id);
                 }
             });
         });
 
-        const btnAdmin = document.getElementById('menuBtn4');
-        btnAdmin.addEventListener('click', openAdminFullscreen);
-        btnAdmin.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                openAdminFullscreen();
-            }
-        });
-
-        document.getElementById('btnBackToPortal').addEventListener('click', closeAdminFullscreen);
-
-        // ล้าง iframe เมื่อปิด Modal
-        document.getElementById('appModal').addEventListener('hidden.bs.modal', () => {
-            document.getElementById('modalIframe').src = 'about:blank';
-        });
+        document.getElementById('btnBackToPortal').addEventListener('click', closeFullscreen);
     });
 </script>
 </body>
