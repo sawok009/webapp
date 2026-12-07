@@ -127,6 +127,51 @@
                 height: 82vh;
             }
         }
+
+        /* Full-screen Admin Overlay (ซ่อนแถบเตือน Apps Script) */
+        .admin-fullscreen-overlay {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 2000;
+            background: #0f172a;
+            display: none;
+        }
+
+        .admin-fullscreen-overlay.active {
+            display: block;
+        }
+
+        .admin-fullscreen-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        .btn-back-portal {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            z-index: 2010;
+            background: rgba(15, 23, 42, 0.88);
+            color: #ffffff;
+            border: 1px solid rgba(251, 191, 36, 0.65);
+            backdrop-filter: blur(8px);
+            padding: 0.55rem 1.1rem;
+            border-radius: 999px;
+            font-size: 0.88rem;
+            font-weight: 600;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        .btn-back-portal:hover {
+            background: #1e1b4b;
+            color: #fbbf24;
+            transform: translateY(-2px);
+        }
     </style>
 </head>
 <body>
@@ -170,10 +215,7 @@
         <span><i class="fa-solid fa-shield-halved me-1"></i> สำหรับเจ้าหน้าที่สมาคมฯ</span>
     </div>
 
-    <a href="https://script.google.com/macros/s/AKfycbw7Uy8XM8KnZUu6T_xSbO3e8e5bwXozNvVewd7HJ3mYG3yUXmaiN22DOv-_kjL_jTnl/exec?page=admin"
-       target="_top"
-       class="card card-admin p-3 p-md-4 text-decoration-none d-block"
-       id="menuBtn4">
+    <div class="card card-admin p-3 p-md-4" id="menuBtn4" role="button" tabindex="0">
         <div class="d-flex align-items-center justify-content-between gap-3">
             <div class="d-flex align-items-center gap-3">
                 <div class="admin-icon-circle">
@@ -185,15 +227,23 @@
                         <span class="badge-admin-only">ADMIN ONLY</span>
                     </div>
                     <div class="small text-white-50">
-                        ตรวจสอบสลิปโอนเงิน แก้ไขรายละเอียด และออกใบเสร็จ PDF (เปิดเต็มหน้าจอในหน้าต่างเดิม)
+                        ตรวจสอบสลิปโอนเงิน แก้ไขรายละเอียด และออกใบเสร็จ PDF (เต็มหน้าจอ)
                     </div>
                 </div>
             </div>
             <div class="text-warning fs-5 d-none d-sm-block">
-                <i class="fa-solid fa-up-right-from-square"></i>
+                <i class="fa-solid fa-chevron-right"></i>
             </div>
         </div>
-    </a>
+    </div>
+</div>
+
+<!-- Full-screen Admin Overlay -->
+<div id="adminOverlay" class="admin-fullscreen-overlay" aria-hidden="true">
+    <iframe id="adminFullscreenIframe" class="admin-fullscreen-iframe" title="ระบบจัดการและออกใบเสร็จรับเงิน (Admin)"></iframe>
+    <button type="button" id="btnBackToPortal" class="btn-back-portal">
+        <i class="fa-solid fa-arrow-left me-1"></i> กลับหน้าหลัก
+    </button>
 </div>
 
 <!-- Modal แสดงหน้าเว็บย่อย -->
@@ -268,6 +318,37 @@
         };
     }
 
+    function openAdminFullscreen() {
+        const overlay = document.getElementById('adminOverlay');
+        const adminIframe = document.getElementById('adminFullscreenIframe');
+
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: 'กำลังเปิดหน้า Admin...',
+                didOpen: () => { Swal.showLoading(); },
+                allowOutsideClick: false
+            });
+        }
+
+        overlay.classList.add('active');
+        overlay.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+
+        adminIframe.onload = () => {
+            if (typeof Swal !== 'undefined') Swal.close();
+        };
+        adminIframe.src = PORTAL_URLS[4];
+    }
+
+    function closeAdminFullscreen() {
+        const overlay = document.getElementById('adminOverlay');
+        const adminIframe = document.getElementById('adminFullscreenIframe');
+        overlay.classList.remove('active');
+        overlay.setAttribute('aria-hidden', 'true');
+        adminIframe.src = 'about:blank';
+        document.body.style.overflow = '';
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         [1, 2, 3].forEach(id => {
             const btn = document.getElementById('menuBtn' + id);
@@ -280,7 +361,18 @@
             });
         });
 
-        // ล้าง iframe เมื่อปิด Modal เพื่อความปลอดภัยของหน้า Admin
+        const btnAdmin = document.getElementById('menuBtn4');
+        btnAdmin.addEventListener('click', openAdminFullscreen);
+        btnAdmin.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openAdminFullscreen();
+            }
+        });
+
+        document.getElementById('btnBackToPortal').addEventListener('click', closeAdminFullscreen);
+
+        // ล้าง iframe เมื่อปิด Modal
         document.getElementById('appModal').addEventListener('hidden.bs.modal', () => {
             document.getElementById('modalIframe').src = 'about:blank';
         });
